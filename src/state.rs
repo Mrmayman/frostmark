@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use html5ever::{ParseOpts, tendril::TendrilSink};
 use markup5ever_rcdom::RcDom;
@@ -25,6 +26,8 @@ use crate::structs::{UpdateMsg, UpdateMsgKind};
 /// ```
 pub struct MarkState {
     pub(crate) dom: RcDom,
+    /// Different for every document, to know when the one on screen changed
+    pub(crate) version: u64,
 
     pub(crate) selection_state: HashMap<String, widget::text_editor::Content>,
     pub(crate) dropdown_state: HashMap<usize, bool>,
@@ -58,8 +61,11 @@ impl MarkState {
             false,
         );
 
+        static NEXT_VERSION: AtomicU64 = AtomicU64::new(0);
+
         Self {
             dom,
+            version: NEXT_VERSION.fetch_add(1, Ordering::Relaxed),
             selection_state,
             dropdown_state,
         }

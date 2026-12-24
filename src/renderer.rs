@@ -5,6 +5,7 @@ use iced_core::{Alignment, Color, Element, Font, Length, Padding, font};
 use markup5ever_rcdom::{Node, NodeData};
 
 use crate::{
+    selection::{SelectableRich, SelectionArea},
     structs::{
         ChildAlignment, ChildDataFlags, ElemProps, ImageInfo, MarkWidget, RenderedSpan, UpdateMsg,
         UpdateMsgKind,
@@ -207,10 +208,11 @@ where
             }
             "li" => {
                 let bullet = if let Some(num) = data.li_ordered_number {
-                    widget::text!("{num}. ")
+                    widget::span(format!("{num}. "))
                 } else {
-                    widget::text("- ")
+                    widget::span("- ")
                 };
+                let bullet = SelectableRich::new(vec![bullet]);
                 widget::row![bullet, self.render_children(node, data).render()].into()
             }
 
@@ -470,7 +472,12 @@ where
     }
 
     fn code_block(&self, code: String, size: f32, inline: bool) -> RenderedSpan<'a, M, T> {
-        if let (false, Some(state), Some(select)) = (
+        if self.selectable && !inline {
+            // Not an editor, to be part of the selection of the document
+            let code = code.trim_end_matches('\n').to_owned();
+            let span = widget::span(code).size(size).font(self.font_mono);
+            SelectableRich::new(vec![span]).code_block().into()
+        } else if let (false, Some(state), Some(select)) = (
             inline,
             self.state.selection_state.get(&code),
             self.fn_update.clone(),
@@ -592,7 +599,17 @@ where
 {
     fn from(mut value: MarkWidget<'a, M, T>) -> Self {
         let node = &value.state.dom.document;
-        value.traverse_node(node, ChildData::default()).render()
+        let content = value.traverse_node(node, ChildData::default()).render();
+
+        if !value.selectable {
+            return content;
+        }
+        let color = value
+            .style
+            .and_then(|n| n.selection_color)
+            .unwrap_or_else(|| Color::from_rgba8(0x5A, 0x6B, 0x9E, 0.4));
+
+        SelectionArea::new(content, value.state.version, color, value.fn_auto_scroll).into()
     }
 }
 

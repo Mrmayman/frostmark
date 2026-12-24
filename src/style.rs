@@ -14,4 +14,9 @@ pub struct Style {
     ///
     /// Default: `#F7D84B`
     pub highlight_color: Option<Color>,
+    /// Background color of the text selected by the user.
+    /// See [`crate::MarkWidget::selectable`].
+    ///
+    /// Default: `#5A6B9E` at 40% opacity
+    pub selection_color: Option<Color>,
 }

@@ -1,7 +1,11 @@
 use frostmark::{MarkState, MarkWidget, UpdateMsg};
 use iced::{
     Element, Length, Task,
-    widget::{self, text_editor::Content},
+    widget::{
+        self,
+        operation::{AbsoluteOffset, scroll_by},
+        text_editor::Content,
+    },
 };
 
 #[derive(Debug, Clone)]
@@ -12,6 +16,8 @@ enum Message {
     /// For updating the HTML renderer state.
     /// You can add an id or enum here if you have multiple states
     UpdateState(UpdateMsg),
+    /// Scroll the document while selecting text past its edges
+    AutoScroll(f32),
 }
 
 struct App {
@@ -54,6 +60,9 @@ impl App {
                 self.mode = t;
                 self.reparse();
             }
+            Message::AutoScroll(y) => {
+                return scroll_by("document", AbsoluteOffset { x: 0.0, y });
+            }
             Message::ClickedLink(url) => {
                 println!("Opening link: {url}");
                 _ = open::that(&url);
@@ -91,7 +100,10 @@ impl App {
                     MarkWidget::new(&self.state)
                         .on_updating_state(|msg| Message::UpdateState(msg))
                         .on_clicking_link(|url| Message::ClickedLink(url))
+                        .selectable()
+                        .on_auto_scroll(Message::AutoScroll)
                 )
+                .id("document")
                 .width(Length::Fill),
             ]
             .spacing(10)
