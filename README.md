@@ -98,7 +98,8 @@ The resulting DOM is rendered **directly to `iced` widgets** using a custom rend
 
 | Version |   iced   |   MSRV   |
 |:-------:|:--------:|:--------:|
-|  0.3.x  | **0.14** | **1.88** |
+|   0.4   | **0.14** | **1.89** |
+|  0.3.x  |   0.14   |   1.88   |
 |   0.2   |   0.13   |   1.82   |
 |   0.1   |   0.13   |   1.82   |
 

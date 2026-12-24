@@ -10,13 +10,13 @@ documentation = "https://docs.rs/frostmark"
 readme = "README.md"
 keywords = ["gui", "iced", "markdown", "html", "renderer"]
 categories = ["gui"]
-rust-version = "1.88"
+rust-version = "1.89"
 
 [dependencies]
-html5ever = "0.36"
-markup5ever_rcdom = "0.36"
+html5ever = "0.40"
+markup5ever_rcdom = "0.40"
 bitflags = "2"
-comrak = { version = "0.49", default-features = false, optional = true }
+comrak = { version = "1.4", default-features = false, optional = true }
 
 iced_core = "0.14"
 widget = { version = "0.14", package = "iced_widget" }
