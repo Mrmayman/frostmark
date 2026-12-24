@@ -4,6 +4,7 @@ use bitflags::bitflags;
 use iced_core::{Alignment, Element, Font, Length};
 use widget::{Renderer, text_editor};
 
+use crate::selection::{FAutoScroll, SelectableRich};
 use crate::state::MarkState;
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -121,6 +122,9 @@ pub struct MarkWidget<'a, Message, Theme = widget::Theme> {
     pub(crate) current_dropdown_id: usize,
 
     pub(crate) ruby_mode: RubyMode,
+
+    pub(crate) selectable: bool,
+    pub(crate) fn_auto_scroll: Option<FAutoScroll<Message>>,
 }
 
 impl<'a, M: 'a, T: 'a> MarkWidget<'a, M, T> {
@@ -138,6 +142,8 @@ impl<'a, M: 'a, T: 'a> MarkWidget<'a, M, T> {
             fn_update: None,
             fn_style_link_button: None,
             style: None,
+            selectable: false,
+            fn_auto_scroll: None,
             current_dropdown_id: 0,
             text_size: 16.0,
             heading_scale: 1.0,
@@ -303,6 +309,45 @@ impl<'a, M: 'a, T: 'a> MarkWidget<'a, M, T> {
         self
     }
 
+    /// Lets the user select text across the whole document,
+    /// and copy it with Ctrl+C (or Cmd+C on macOS).
+    ///
+    /// Double click selects a word, and Ctrl+A selects everything.
+    /// The selection is lost when the [`MarkState`] is replaced by another one.
+    ///
+    /// Change its color with [`crate::Style::selection_color`].
+    #[must_use]
+    pub fn selectable(mut self) -> Self {
+        self.selectable = true;
+        self
+    }
+
+    /// Passes a message while the user drags a selection past the
+    /// top or bottom edge of the scrollable that contains this widget.
+    ///
+    /// The message gets the distance to scroll, in logical pixels.
+    /// Only used with [`Self::selectable`].
+    ///
+    /// ```ignore
+    /// // in view()
+    /// scrollable(
+    ///     MarkWidget::new(&self.mark_state)
+    ///         .selectable()
+    ///         .on_auto_scroll(Message::AutoScroll)
+    /// )
+    /// .id("document")
+    ///
+    /// // in update()
+    /// Message::AutoScroll(y) => {
+    ///     iced::widget::operation::scroll_by("document", AbsoluteOffset { x: 0.0, y })
+    /// }
+    /// ```
+    #[must_use]
+    pub fn on_auto_scroll(mut self, f: impl Fn(f32) -> M + 'static) -> Self {
+        self.fn_auto_scroll = Some(Box::new(f));
+        self
+    }
+
     /// Change the color of different kinds of text
     /// in the document using [`crate::Style`].
     #[must_use]
@@ -411,7 +456,7 @@ where
     pub fn render(self) -> Element<'a, M, T, Renderer> {
         match self {
             // It supports clone so it's fine if we don't ref
-            RenderedSpan::Spans(spans) => widget::rich_text(spans).on_link_click(|n| n).into(),
+            RenderedSpan::Spans(spans) => SelectableRich::new(spans).into(),
             RenderedSpan::Elem(element, _) => element,
             RenderedSpan::None => widget::Column::new().into(),
         }
@@ -432,7 +477,7 @@ where
                 RenderedSpan::Elem(elem, e) => {
                     if !curr_spans.is_empty() {
                         let spans = std::mem::take(&mut curr_spans);
-                        elems.push(widget::rich_text(spans).on_link_click(|n| n).into());
+                        elems.push(SelectableRich::new(spans).into());
                     }
                     if !e.is_empty {
                         elems.push(elem);
@@ -450,7 +495,7 @@ where
             (true, false) => RenderedSpan::Spans(curr_spans),
             (false, _) => {
                 if !curr_spans.is_empty() {
-                    elems.push(widget::rich_text(curr_spans).on_link_click(|n| n).into());
+                    elems.push(SelectableRich::new(curr_spans).into());
                 }
                 let row = widget::row(elems).spacing(5);
                 RenderedSpan::Elem(

@@ -25,6 +25,7 @@ impl App {
                     text_color: Some(iced::Color::from_rgb8(255, 0, 0)),
                     link_color: Some(iced::Color::from_rgb8(255, 0, 255)),
                     highlight_color: Some(iced::Color::from_rgb8(0, 255, 0)),
+                    selection_color: Some(iced::Color::from_rgba8(0, 120, 215, 0.4)),
                 })
                 // Difference between link buttons and link text:
                 // Link buttons are links with non-text content (eg: images)
